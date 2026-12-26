@@ -152,7 +152,23 @@ function personFromPose(lm, W, H) {
     const hy = lm[23].visibility > 0.4 && lm[24].visibility > 0.4 ? (lm[23].y + lm[24].y) / 2 * H : sy + sw * 1.2;
     torso = { x: Math.min(...sx) + sw * 0.15, y: sy + (hy - sy) * 0.15, w: sw * 0.7, h: (hy - sy) * 0.6 };
   }
-  return { x, y, w, h, torso };
+  // Precise hit test: only the head, the torso and the arms/legs count, not the empty space between them.
+  const P = (i) => ({ x: lm[i].x * W, y: lm[i].y * H, v: lm[i].visibility });
+  const both = ok(11) && ok(12), sw = both ? Math.hypot(P(11).x - P(12).x, P(11).y - P(12).y) : h * 0.3;
+  const BONES = [[11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+  const near = (px, py, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - a.x - t * dx, py - a.y - t * dy); };
+  const inPoly = (px, py, q) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i].y > py) !== (q[j].y > py) && px < (q[j].x - q[i].x) * (py - q[i].y) / (q[j].y - q[i].y) + q[i].x) c = !c; return c; };
+  const test = (cx, cy) => {
+    const n = P(0);
+    if (n.v > 0.5) { const e1 = P(7), e2 = P(8); const r = e1.v > 0.4 && e2.v > 0.4 ? Math.hypot(e1.x - e2.x, e1.y - e2.y) * 0.55 : sw * 0.4; if (Math.hypot(cx - n.x, cy - n.y) < Math.max(r, sw * 0.25)) return true; }
+    if (both) {
+      const s1 = P(11), s2 = P(12), hv = P(23).v > 0.4 && P(24).v > 0.4;
+      const h1 = hv ? P(23) : { x: s1.x, y: s1.y + sw * 1.3 }, h2 = hv ? P(24) : { x: s2.x, y: s2.y + sw * 1.3 };
+      if (inPoly(cx, cy, [s1, s2, h2, h1])) return true;
+    }
+    return BONES.some(([i, j]) => P(i).v > 0.5 && P(j).v > 0.5 && near(cx, cy, P(i), P(j)) < sw * 0.2);
+  };
+  return { x, y, w, h, torso, test };
 }
 // Fallback detector (if the pose model cannot load): COCO-SSD, with stricter filters.
 async function makeCoco() {
@@ -198,7 +214,7 @@ async function loop() {
 }
 function underCrosshair() {
   const g = geo(), cx = (g.W / 2 - g.ox) / g.k, cy = (g.H / 2 - g.oy) / g.k;
-  return people.find((p) => cx > p.x - p.w * 0.05 && cx < p.x + p.w * 1.05 && cy > p.y && cy < p.y + p.h) || null;
+  return people.find((p) => (p.test ? p.test(cx, cy) : cx > p.x - p.w * 0.05 && cx < p.x + p.w * 1.05 && cy > p.y && cy < p.y + p.h)) || null;
 }
 const SHOW_DEBUG = false; // set to true to see detection boxes and shirt-color labels
 function draw() {
