@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="kaa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d1b2a">
+<title>Nıshan</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+<div id="langs"><button data-l="kaa">QQ</button><button data-l="en">EN</button></div>
+
+<section id="home" class="screen on">
+  <h1>Nıshan</h1>
+  <p class="sub" data-t="tagline"></p>
+  <label><span data-t="name"></span><input id="name" maxlength="14" autocomplete="off"></label>
+  <div class="field"><span data-t="shirt"></span><div id="swatches"></div></div>
+  <button id="create" class="big" data-t="create"></button>
+  <div class="join"><input id="code" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off"><button id="join" data-t="join"></button></div>
+  <p id="msg" class="msg"></p>
+</section>
+
+<section id="lobby" class="screen">
+  <p class="sub" data-t="roomcode"></p>
+  <div id="roomcode"></div>
+  <ul id="plist"></ul>
+  <p id="ai" class="msg"></p>
+  <button id="start" class="big" data-t="start"></button>
+  <p id="wait" class="sub" data-t="wait"></p>
+</section>
+
+<section id="game" class="screen">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div id="reticle"></div>
+  <div id="flash"></div>
+  <div id="hud">
+    <div id="hp"><i></i></div>
+    <b id="timer">0:00</b>
+    <b id="myscore">0</b>
+  </div>
+  <div id="toast"></div>
+  <div id="board"></div>
+  <div id="picks"></div>
+  <button id="fire" aria-label="fire"></button>
+  <div id="down" data-t="down"></div>
+  <div id="count"></div>
+</section>
+
+<section id="over" class="screen">
+  <h2 data-t="over"></h2>
+  <ol id="rank"></ol>
+  <button id="again" class="big" data-t="again"></button>
+</section>
+<script src="app.js"></script>
+</body>
+</html>
