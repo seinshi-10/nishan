@@ -33,8 +33,8 @@ function endGame(r) {
   if (r.phase !== 'playing') return;
   r.phase = 'over';
   clearTimeout(r.timer);
-  const ranking = [...r.players.values()].sort((a, b) => b.score - a.score)
-    .map((p) => ({ name: p.name, color: p.color, score: p.score, kills: p.kills, deaths: p.deaths }));
+  const ranking = [...r.players.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || b.score - a.score)
+    .map((p) => ({ id: p.id, name: p.name, color: p.color, score: p.score, kills: p.kills, deaths: p.deaths }));
   io.to(r.code).emit('game_over', ranking);
   push(r);
 }
