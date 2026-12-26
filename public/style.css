@@ -54,3 +54,28 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hot)}
 #exit,#pinfo{display:none;position:absolute}
 #game.practice #exit{display:block;top:calc(env(safe-area-inset-top) + 50px);left:12px;padding:8px 14px;background:#000a}
 #game.practice #pinfo{display:block;top:calc(env(safe-area-inset-top) + 96px);left:12px;right:12px;font-size:14px;text-shadow:0 1px 4px #000;color:#fff}
+
+/* CS-style crosshair */
+#reticle{--c:#39ff88;width:50px;height:50px;margin:-25px;border:0;border-radius:0;transition:transform .08s;filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000);
+background:linear-gradient(var(--c),var(--c)) 50% 0/3px 14px no-repeat,linear-gradient(var(--c),var(--c)) 50% 100%/3px 14px no-repeat,linear-gradient(var(--c),var(--c)) 0 50%/14px 3px no-repeat,linear-gradient(var(--c),var(--c)) 100% 50%/14px 3px no-repeat}
+#reticle::after{width:4px;height:4px;margin:-2px;border-radius:0;background:var(--c)}
+#reticle.lock{--c:#ff3b3b;border:0;transform:scale(.8)}#reticle.lock::after{background:var(--c)}
+#reticle.kick{animation:kick .18s}@keyframes kick{from{transform:scale(1.7)}to{transform:scale(1)}}
+body:has(#game.on) #langs{display:none}
+#game.practice #exit{right:12px;left:auto;background:var(--red);font-weight:800;padding:10px 18px;box-shadow:0 2px 10px #0008}
+#game.practice #exit::before{content:"\2715  "}
+/* gun */
+#gun{position:absolute;left:50%;bottom:-8px;width:min(46vw,230px);margin-left:calc(min(46vw,230px) / -2 + 8vw);pointer-events:none;transform-origin:50% 100%;filter:drop-shadow(0 6px 10px #000a)}
+#gun svg{display:block;width:100%;height:auto;overflow:visible}
+#flare{opacity:0;transform-origin:120px 20px}
+#gun.shot{animation:recoil .16s ease-out}#gun.shot #flare{animation:flare .1s}
+@keyframes recoil{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(22px) rotate(-3deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes flare{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.3)}}
+/* fire button */
+#fire{width:108px;height:108px;border:5px solid #fff;background:radial-gradient(circle at 35% 30%,#ff8a8a,#e63946 52%,#9d111a);box-shadow:0 6px 20px #000a,0 0 0 0 #ff3b3b66;touch-action:none;transition:transform .06s,filter .2s}
+#fire::before{content:"";position:absolute;inset:26px;border:4px solid #fff;border-radius:50%;opacity:.85}
+#fire::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:4px solid #fff;opacity:0;pointer-events:none}
+#fire:active,#fire.down{transform:scale(.88);filter:brightness(1.2)}
+#fire.pulse::after{animation:ripple .35s ease-out}@keyframes ripple{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
+#fire.lock{animation:lockpulse .7s infinite;filter:saturate(1.4)}@keyframes lockpulse{0%,100%{box-shadow:0 6px 20px #000a,0 0 0 0 #ff3b3baa}50%{box-shadow:0 6px 20px #000a,0 0 0 16px #ff3b3b00}}
+@media (prefers-reduced-motion:reduce){#fire.lock{animation:none}}
