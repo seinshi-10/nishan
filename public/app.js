@@ -4,13 +4,13 @@ const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'white', '
 const T = {
   kaa: { tagline: 'Dosıńdı kamera arqalı at. Haqıyqıy oyın.', name: 'Atıń', shirt: 'Kóylegińniń reńi', create: 'Bólme ashıw', join: 'Qosılıw',
     roomcode: 'Bólme kodı', start: 'Oyındı baslaw', wait: 'Doslarıńdı kút. Keminde 2 oyınshı kerek.', down: 'Seni urdı. Tez arada qaytasań...',
-    over: 'Oyın tamam', again: 'Qayta oynaw', hit: 'Tiydi!', kill: 'Shıǵardıń!', miss: 'Tiymedi', hurt: 'Saǵan tiydi!', shield: 'Qorǵanıs bar',
+    practice: 'Jalǵız sınap kóriw', exit: 'Shıǵıw', phint: 'Sınaw rejimi: adamǵa nıshanlap atıń, kóylek reńi kórsetiledi.', phit: 'Tiydi! Kóylek reńi:', over: 'Oyın tamam', again: 'Qayta oynaw', hit: 'Tiydi!', kill: 'Shıǵardıń!', miss: 'Tiymedi', hurt: 'Saǵan tiydi!', shield: 'Qorǵanıs bar',
     loadai: 'Jasalma intellekt júklenbekte...', aiok: 'Kamera tayın.', ainot: 'Avtomatik tabıw islemedi: nıshandı tańlap atıń.',
     nocam: 'Kamera ashılmadı. Sayt HTTPS arqalı ashılıwı hám kameraǵa ruqsat berilgen bolıwı kerek.',
     no_room: 'Bunday bólme joq.', in_progress: 'Oyın baslanıp ketken.', full: 'Bólme toltı.', color_taken: 'Bul reń bos emes.', need: 'Atıńdı jaz.' },
   en: { tagline: 'Shoot your friends through your camera. Real world, real players.', name: 'Your name', shirt: 'Your shirt color', create: 'Create room', join: 'Join',
     roomcode: 'Room code', start: 'Start game', wait: 'Waiting for friends. You need at least 2 players.', down: 'You were hit. Back in a few seconds...',
-    over: 'Game over', again: 'Play again', hit: 'Hit!', kill: 'Knocked out!', miss: 'Miss', hurt: 'You got hit!', shield: 'Shielded',
+    practice: 'Practice alone', exit: 'Exit', phint: 'Practice mode: aim at a person and shoot, their shirt color is shown.', phit: 'Hit! Shirt color:', over: 'Game over', again: 'Play again', hit: 'Hit!', kill: 'Knocked out!', miss: 'Miss', hurt: 'You got hit!', shield: 'Shielded',
     loadai: 'Loading person detection...', aiok: 'Detection ready.', ainot: 'Auto-detect unavailable: pick your target by name.',
     nocam: 'Camera unavailable. Open the site over HTTPS and allow camera access.',
     no_room: 'No such room.', in_progress: 'Game already started.', full: 'Room is full.', color_taken: 'That color is taken.', need: 'Enter your name.' },
@@ -25,7 +25,7 @@ function applyLang() {
 document.querySelectorAll('#langs button').forEach((b) => (b.onclick = () => { lang = b.dataset.l; localStorage.setItem('lang', lang); applyLang(); renderLobby(); }));
 
 const socket = io();
-let myColor = localStorage.getItem('color') || 'red', S = null, myId = null, detector = null, stream = null, target = null, shield = false;
+let practice = false, myColor = localStorage.getItem('color') || 'red', S = null, myId = null, detector = null, stream = null, target = null, shield = false;
 $('#name').value = localStorage.getItem('name') || '';
 
 const show = (id) => { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); };
@@ -57,7 +57,7 @@ socket.on('err', (e) => { say(e); if (e === 'color_taken' && S) drawSwatches(S.p
 socket.on('joined', ({ id }) => { myId = id; say(''); show('lobby'); loadAI(); });
 socket.on('state', (s) => { S = s; renderLobby(); renderGame(); });
 socket.on('countdown', async (n) => {
-  show('game'); await startCam();
+  practice = false; $('#game').classList.remove('practice'); show('game'); await startCam();
   const c = $('#count'); c.classList.add('on');
   for (let i = n; i > 0; i--) { c.textContent = i; await new Promise((r) => setTimeout(r, 1000)); }
   c.classList.remove('on');
@@ -100,7 +100,7 @@ function renderGame() {
     });
   } else $('#picks').innerHTML = '';
   clearInterval(tick);
-  tick = setInterval(() => { const s = Math.max(0, Math.ceil((S.endsAt - Date.now()) / 1000)); $('#timer').textContent = S.phase === 'playing' ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '–:––'; }, 250);
+  tick = setInterval(() => { const s = Math.max(0, Math.ceil((S.endsAt - Date.now()) / 1000)); if (practice) return; $('#timer').textContent = S.phase === 'playing' ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '–:––'; }, 250);
 }
 function toast(t, c = '#fff') { const e = $('#toast'); e.textContent = t; e.style.color = c; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 let actx; function beep(ms, type = 'square', vol = 0.15) { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(type === 'square' ? 900 : 160, actx.currentTime); o.frequency.exponentialRampToValueAtTime(80, actx.currentTime + ms / 1000); g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + ms / 1000); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + ms / 1000); } catch (e) {} }
@@ -113,6 +113,7 @@ async function loadAI() {
   catch (e) { $('#ai').textContent = tr('ainot'); }
 }
 async function startCam() {
+  if (stream) return;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 960 } }, audio: false });
     $('#cam').srcObject = stream; await $('#cam').play();
@@ -122,12 +123,12 @@ async function startCam() {
 }
 function stopCam() { running = false; stream && stream.getTracks().forEach((t) => t.stop()); stream = null; }
 
-let people = [], running = false;
+let people = [], running = false, loopId = 0;
 const vid = $('#cam'), ov = $('#ov'), ctx = ov.getContext('2d');
 function geo() { const W = innerWidth, H = innerHeight, vw = vid.videoWidth, vh = vid.videoHeight, k = Math.max(W / vw, H / vh); return { W, H, vw, vh, k, ox: (W - vw * k) / 2, oy: (H - vh * k) / 2 }; }
 async function loop() {
-  running = true;
-  while (running) {
+  const id = ++loopId; running = true;
+  while (running && id === loopId) {
     if (detector && vid.videoWidth) {
       try {
         const r = await detector.detect(vid, 6, 0.5);
@@ -145,7 +146,11 @@ function underCrosshair() {
 function draw() {
   const g = geo(); ov.width = g.W; ov.height = g.H; ctx.lineWidth = 3; ctx.strokeStyle = '#ffb703';
   const hit = underCrosshair();
-  people.forEach((p) => ctx.strokeRect(p.x * g.k + g.ox, p.y * g.k + g.oy, p.w * g.k, p.h * g.k));
+  people.forEach((p) => {
+    const X = p.x * g.k + g.ox, Y = p.y * g.k + g.oy;
+    ctx.strokeRect(X, Y, p.w * g.k, p.h * g.k);
+    if (practice) { const c = shirtColor(p); ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--c-' + c); ctx.beginPath(); ctx.arc(X + 14, Y + 16, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.strokeStyle = '#ffb703'; ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.fillText(c, X + 30, Y + 21); }
+  });
   $('#reticle').classList.toggle('lock', !!hit);
 }
 // Shirt color of a detected person (torso area) -> one of the 8 palette names.
@@ -163,9 +168,17 @@ function shirtColor(p) {
   return h < 15 || h >= 340 ? 'red' : h < 40 ? 'orange' : h < 70 ? 'yellow' : h < 170 ? 'green' : h < 260 ? 'blue' : 'purple';
 }
 $('#fire').addEventListener('pointerdown', (e) => {
-  e.preventDefault(); if (!S || S.phase !== 'playing') return;
+  e.preventDefault();
+  if (practice) { beep(90); const p = detector && underCrosshair(); if (!detector) toast(tr('loadai')); else if (!p) toast(tr('miss')); else { const c = shirtColor(p); toast(tr('phit') + ' ' + c, `var(--c-${c})`); beep(120, 'sawtooth', 0.2); } return; }
+  if (!S || S.phase !== 'playing') return;
   beep(90); navigator.vibrate && navigator.vibrate(25);
   if (detector) { const p = underCrosshair(); socket.emit('shoot', p ? { color: shirtColor(p) } : {}); }
   else socket.emit('shoot', { targetId: target });
 });
+function startPractice() {
+  practice = true; $('#game').classList.add('practice'); $('#down').classList.remove('on'); $('#count').classList.remove('on');
+  $('#timer').textContent = 'TEST'; $('#pinfo').textContent = tr('phint'); show('game'); startCam(); loadAI();
+}
+$('#practice').onclick = startPractice; $('#test').onclick = startPractice;
+$('#exit').onclick = () => { stopCam(); practice = false; $('#game').classList.remove('practice'); show(S ? 'lobby' : 'home'); };
 applyLang();
