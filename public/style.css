@@ -79,3 +79,17 @@ body:has(#game.on) #langs{display:none}
 #fire.pulse::after{animation:ripple .35s ease-out}@keyframes ripple{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
 #fire.lock{animation:lockpulse .7s infinite;filter:saturate(1.4)}@keyframes lockpulse{0%,100%{box-shadow:0 6px 20px #000a,0 0 0 0 #ff3b3baa}50%{box-shadow:0 6px 20px #000a,0 0 0 16px #ff3b3b00}}
 @media (prefers-reduced-motion:reduce){#fire.lock{animation:none}}
+
+.msg{background:#3a2a00;border-left:5px solid var(--hot);padding:8px 12px;border-radius:6px;font-weight:700}.msg:empty{display:none}
+input.err{border-color:var(--red);animation:shake .3s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+#fs{display:block;position:absolute;top:calc(env(safe-area-inset-top) + 50px);left:12px;padding:8px 13px;background:#000a;font-size:18px}
+.winner{font-size:22px;color:var(--hot);font-weight:800;margin:0 0 6px}
+#rank{width:100%;border-collapse:collapse;font-size:17px}
+#rank th{color:var(--dim);font-weight:600;font-size:13px;text-align:center;padding:4px 6px}
+#rank th:nth-child(2),#rank td:nth-child(2){text-align:left}
+#rank td{padding:11px 6px;text-align:center;border-top:1px solid #29415c}
+#rank tr.me td{background:#1d3a57}
+#rank tr.top td:first-child{color:var(--hot);font-weight:900}
+#rank .dot{display:inline-block;vertical-align:middle;margin-right:8px;width:14px;height:14px}
+#rank td.k{font-weight:900;color:var(--hot)}
