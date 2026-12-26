@@ -200,10 +200,11 @@ function underCrosshair() {
   const g = geo(), cx = (g.W / 2 - g.ox) / g.k, cy = (g.H / 2 - g.oy) / g.k;
   return people.find((p) => cx > p.x - p.w * 0.05 && cx < p.x + p.w * 1.05 && cy > p.y && cy < p.y + p.h) || null;
 }
+const SHOW_DEBUG = false; // set to true to see detection boxes and shirt-color labels
 function draw() {
   const g = geo(); ov.width = g.W; ov.height = g.H; ctx.lineWidth = 3; ctx.strokeStyle = '#ffb703';
   const hit = underCrosshair();
-  people.forEach((p) => {
+  if (SHOW_DEBUG) people.forEach((p) => {
     const X = p.x * g.k + g.ox, Y = p.y * g.k + g.oy;
     ctx.strokeRect(X, Y, p.w * g.k, p.h * g.k);
     if (practice) { const c = shirtColor(p); ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--c-' + c); ctx.beginPath(); ctx.arc(X + 14, Y + 16, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.strokeStyle = '#ffb703'; ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.fillText(c, X + 30, Y + 21); }
