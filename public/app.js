@@ -4,13 +4,13 @@ const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'white', '
 const T = {
   kaa: { tagline: 'Dosıńdı kamera arqalı at. Haqıyqıy oyın.', name: 'Atıń', shirt: 'Kóylegińniń reńi', create: 'Bólme ashıw', join: 'Qosılıw',
     roomcode: 'Bólme kodı', start: 'Oyındı baslaw', wait: 'Doslarıńdı kút. Keminde 2 oyınshı kerek.', down: 'Seni urdı. Tez arada qaytasań...',
-    practice: 'Jalǵız sınap kóriw', exit: 'Shıǵıw', phint: 'Sınaw rejimi: adamǵa nıshanlap atıń, kóylek reńi kórsetiledi.', phit: 'Tiydi! Kóylek reńi:', over: 'Oyın tamam', again: 'Qayta oynaw', hit: 'Tiydi!', kill: 'Shıǵardıń!', miss: 'Tiymedi', hurt: 'Saǵan tiydi!', shield: 'Qorǵanıs bar',
+    practice: 'Jalǵız sınap kóriw', exit: 'Shıǵıw', phint: 'Sınaw rejimi: adamǵa nıshanlap atıń, kóylek reńi kórsetiledi.', phit: 'Tiydi (sınaw)! Anıqlanǵan kóylek reńi:', over: 'Oyın tamam', again: 'Qayta oynaw', hit: 'Tiydi!', kill: 'Shıǵardıń!', miss: 'Tiymedi', hurt: 'Saǵan tiydi!', shield: 'Qorǵanıs bar',
     loadai: 'Jasalma intellekt júklenbekte...', aiok: 'Kamera tayın.', ainot: 'Avtomatik tabıw islemedi: nıshandı tańlap atıń.',
     nocam: 'Kamera ashılmadı. Sayt HTTPS arqalı ashılıwı hám kameraǵa ruqsat berilgen bolıwı kerek.',
     no_room: 'Bunday bólme joq.', in_progress: 'Oyın baslanıp ketken.', full: 'Bólme toltı.', color_taken: 'Bul reń bos emes.', need: 'Atıńdı jaz.' },
   en: { tagline: 'Shoot your friends through your camera. Real world, real players.', name: 'Your name', shirt: 'Your shirt color', create: 'Create room', join: 'Join',
     roomcode: 'Room code', start: 'Start game', wait: 'Waiting for friends. You need at least 2 players.', down: 'You were hit. Back in a few seconds...',
-    practice: 'Practice alone', exit: 'Exit', phint: 'Practice mode: aim at a person and shoot, their shirt color is shown.', phit: 'Hit! Shirt color:', over: 'Game over', again: 'Play again', hit: 'Hit!', kill: 'Knocked out!', miss: 'Miss', hurt: 'You got hit!', shield: 'Shielded',
+    practice: 'Practice alone', exit: 'Exit', phint: 'Practice mode: aim at a person and shoot, their shirt color is shown.', phit: 'Practice hit! Detected shirt color:', over: 'Game over', again: 'Play again', hit: 'Hit!', kill: 'Knocked out!', miss: 'Miss', hurt: 'You got hit!', shield: 'Shielded',
     loadai: 'Loading person detection...', aiok: 'Detection ready.', ainot: 'Auto-detect unavailable: pick your target by name.',
     nocam: 'Camera unavailable. Open the site over HTTPS and allow camera access.',
     no_room: 'No such room.', in_progress: 'Game already started.', full: 'Room is full.', color_taken: 'That color is taken.', need: 'Enter your name.' },
@@ -151,7 +151,7 @@ function draw() {
     ctx.strokeRect(X, Y, p.w * g.k, p.h * g.k);
     if (practice) { const c = shirtColor(p); ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--c-' + c); ctx.beginPath(); ctx.arc(X + 14, Y + 16, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.strokeStyle = '#ffb703'; ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.fillText(c, X + 30, Y + 21); }
   });
-  $('#reticle').classList.toggle('lock', !!hit);
+  $('#reticle').classList.toggle('lock', !!hit); $('#fire').classList.toggle('lock', !!hit);
 }
 // Shirt color of a detected person (torso area) -> one of the 8 palette names.
 const cvs = document.createElement('canvas'); cvs.width = cvs.height = 16; const cx2 = cvs.getContext('2d', { willReadFrequently: true });
@@ -167,14 +167,26 @@ function shirtColor(p) {
   h = (h * 60 + 360) % 360;
   return h < 15 || h >= 340 ? 'red' : h < 40 ? 'orange' : h < 70 ? 'yellow' : h < 170 ? 'green' : h < 260 ? 'blue' : 'purple';
 }
-$('#fire').addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  if (practice) { beep(90); const p = detector && underCrosshair(); if (!detector) toast(tr('loadai')); else if (!p) toast(tr('miss')); else { const c = shirtColor(p); toast(tr('phit') + ' ' + c, `var(--c-${c})`); beep(120, 'sawtooth', 0.2); } return; }
+function kick() {
+  for (const [el, cls] of [[$('#gun'), 'shot'], [$('#reticle'), 'kick'], [$('#fire'), 'pulse']]) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+}
+function shoot() {
+  if (practice) {
+    kick(); beep(90); navigator.vibrate && navigator.vibrate(25);
+    const p = detector && underCrosshair();
+    if (!detector) toast(tr('loadai')); else if (!p) toast(tr('miss')); else { const c = shirtColor(p); toast(tr('phit') + ' ' + c, `var(--c-${c})`); beep(120, 'sawtooth', 0.2); }
+    return;
+  }
   if (!S || S.phase !== 'playing') return;
-  beep(90); navigator.vibrate && navigator.vibrate(25);
+  kick(); beep(90); navigator.vibrate && navigator.vibrate(25);
   if (detector) { const p = underCrosshair(); socket.emit('shoot', p ? { color: shirtColor(p) } : {}); }
   else socket.emit('shoot', { targetId: target });
-});
+}
+// press = one shot; hold = automatic fire
+let auto = null; const fireBtn = $('#fire');
+const stopAuto = () => { clearInterval(auto); auto = null; fireBtn.classList.remove('down'); };
+fireBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); fireBtn.classList.add('down'); shoot(); clearInterval(auto); auto = setInterval(shoot, 470); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => fireBtn.addEventListener(ev, stopAuto));
 function startPractice() {
   practice = true; $('#game').classList.add('practice'); $('#down').classList.remove('on'); $('#count').classList.remove('on');
   $('#timer').textContent = 'TEST'; $('#pinfo').textContent = tr('phint'); show('game'); startCam(); loadAI();
