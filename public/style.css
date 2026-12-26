@@ -50,3 +50,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hot)}
 #count.on{display:flex}
 #rank{padding-left:24px;font-size:20px;display:flex;flex-direction:column;gap:10px}
 @media (prefers-reduced-motion:reduce){#flash.on,#toast.on{animation-duration:.01s}}
+
+#exit,#pinfo{display:none;position:absolute}
+#game.practice #exit{display:block;top:calc(env(safe-area-inset-top) + 50px);left:12px;padding:8px 14px;background:#000a}
+#game.practice #pinfo{display:block;top:calc(env(safe-area-inset-top) + 96px);left:12px;right:12px;font-size:14px;text-shadow:0 1px 4px #000;color:#fff}
