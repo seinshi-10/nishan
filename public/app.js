@@ -5,15 +5,15 @@ const T = {
   kaa: { tagline: 'Dosıńdı kamera arqalı at. Haqıyqıy oyın.', name: 'Atıń', shirt: 'Kóylegińniń reńi', create: 'Bólme ashıw', join: 'Qosılıw',
     roomcode: 'Bólme kodı', start: 'Oyındı baslaw', wait: 'Doslarıńdı kút. Keminde 2 oyınshı kerek.', down: 'Seni urdı. Tez arada qaytasań...',
     practice: 'Jalǵız sınap kóriw', exit: 'Shıǵıw', phint: 'Sınaw rejimi: adamǵa nıshanlap atıń, kóylek reńi kórsetiledi.', phit: 'Tiydi (sınaw)! Anıqlanǵan kóylek reńi:', over: 'Oyın tamam', again: 'Qayta oynaw', hit: 'Tiydi!', kill: 'Shıǵardıń!', miss: 'Tiymedi', hurt: 'Saǵan tiydi!', shield: 'Qorǵanıs bar',
-    loadai: 'Jasalma intellekt júklenbekte...', aiok: 'Kamera tayın.', ainot: 'Avtomatik tabıw islemedi: nıshandı tańlap atıń.',
+    loadai: 'Adam tabıw modeli júklenbekte...', player: 'Oyınshı', pts: 'Ball', winner: 'Jeńimpaz:', aiok: 'Kamera tayın.', ainot: 'Avtomatik tabıw islemedi: nıshandı tańlap atıń.',
     nocam: 'Kamera ashılmadı. Sayt HTTPS arqalı ashılıwı hám kameraǵa ruqsat berilgen bolıwı kerek.',
-    no_room: 'Bunday bólme joq.', in_progress: 'Oyın baslanıp ketken.', full: 'Bólme toltı.', color_taken: 'Bul reń bos emes.', need: 'Atıńdı jaz.' },
+    no_room: 'Bunday bólme joq.', in_progress: 'Oyın baslanıp ketken.', full: 'Bólme toltı.', color_taken: 'Bul reń bos emes.', need: 'Aldın atıńdı jaz.', offline: 'Serverge qosılıp atır... 1 minutqa shekem kútiń (server uyqıdan oyanadı).' },
   en: { tagline: 'Shoot your friends through your camera. Real world, real players.', name: 'Your name', shirt: 'Your shirt color', create: 'Create room', join: 'Join',
     roomcode: 'Room code', start: 'Start game', wait: 'Waiting for friends. You need at least 2 players.', down: 'You were hit. Back in a few seconds...',
     practice: 'Practice alone', exit: 'Exit', phint: 'Practice mode: aim at a person and shoot, their shirt color is shown.', phit: 'Practice hit! Detected shirt color:', over: 'Game over', again: 'Play again', hit: 'Hit!', kill: 'Knocked out!', miss: 'Miss', hurt: 'You got hit!', shield: 'Shielded',
-    loadai: 'Loading person detection...', aiok: 'Detection ready.', ainot: 'Auto-detect unavailable: pick your target by name.',
+    loadai: 'Loading human detection...', player: 'Player', pts: 'Pts', winner: 'Winner:', aiok: 'Detection ready.', ainot: 'Auto-detect unavailable: pick your target by name.',
     nocam: 'Camera unavailable. Open the site over HTTPS and allow camera access.',
-    no_room: 'No such room.', in_progress: 'Game already started.', full: 'Room is full.', color_taken: 'That color is taken.', need: 'Enter your name.' },
+    no_room: 'No such room.', in_progress: 'Game already started.', full: 'Room is full.', color_taken: 'That color is taken.', need: 'Type your name first.', offline: 'Connecting to the server... wait up to a minute (it is waking up).' },
 };
 let lang = localStorage.getItem('lang') || 'kaa';
 const tr = (k) => T[lang][k] || k;
@@ -29,7 +29,9 @@ let practice = false, myColor = localStorage.getItem('color') || 'red', S = null
 $('#name').value = localStorage.getItem('name') || '';
 
 const show = (id) => { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); };
-const say = (k) => ($('#msg').textContent = k ? tr(k) : '');
+const say = (k) => { $('#msg').textContent = k ? tr(k) : ''; if (k === 'need') { const n = $('#name'); n.classList.remove('err'); void n.offsetWidth; n.classList.add('err'); n.focus(); } };
+socket.on('connect', () => { if ($('#msg').textContent === tr('offline')) say(''); });
+socket.on('connect_error', () => say('offline'));
 
 function drawSwatches(taken = []) {
   $('#swatches').innerHTML = '';
@@ -44,6 +46,7 @@ function drawSwatches(taken = []) {
 drawSwatches();
 
 const info = () => {
+  if (!socket.connected) { say('offline'); return null; }
   const name = $('#name').value.trim();
   if (!name) { say('need'); return null; }
   localStorage.setItem('name', name); return { name, color: myColor };
@@ -67,7 +70,10 @@ socket.on('got_hit', (r) => { $('#flash').classList.remove('on'); void $('#flash
 socket.on('respawn', () => $('#down').classList.remove('on'));
 socket.on('game_over', (rank) => {
   stopCam(); show('over');
-  $('#rank').innerHTML = rank.map((p) => `<li><span class="dot" style="display:inline-block;background:var(--c-${p.color})"></span> <b>${esc(p.name)}</b> — ${p.score} (${p.kills}/${p.deaths})</li>`).join('');
+  $('#winner').textContent = rank.length ? `${tr('winner')} ${rank[0].name}` : '';
+  const kd = (p) => (p.deaths ? (p.kills / p.deaths).toFixed(2) : p.kills.toFixed(2));
+  $('#rank').innerHTML = `<tr><th>#</th><th>${tr('player')}</th><th>K</th><th>D</th><th>K/D</th><th>${tr('pts')}</th></tr>` +
+    rank.map((p, n) => `<tr class="${p.id === myId ? 'me' : ''} ${n === 0 ? 'top' : ''}"><td>${n + 1}</td><td><span class="dot" style="background:var(--c-${p.color})"></span>${esc(p.name)}</td><td class="k">${p.kills}</td><td>${p.deaths}</td><td>${kd(p)}</td><td>${p.score}</td></tr>`).join('');
 });
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -91,7 +97,7 @@ function renderGame() {
   $('#hp i').style.width = me.hp + '%';
   $('#hp i').style.background = me.hp > 50 ? 'var(--c-green)' : me.hp > 25 ? 'var(--c-orange)' : 'var(--c-red)';
   $('#myscore').textContent = me.score;
-  $('#board').innerHTML = [...S.players].sort((a, b) => b.score - a.score).map((p) => `<div><span class="dot" style="background:var(--c-${p.color});width:12px;height:12px"></span>${esc(p.name)} ${p.score}</div>`).join('');
+  $('#board').innerHTML = [...S.players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map((p) => `<div><span class="dot" style="background:var(--c-${p.color});width:12px;height:12px"></span>${esc(p.name)} ${p.kills}/${p.deaths}</div>`).join('');
   if (!detector) {
     $('#picks').innerHTML = '';
     S.players.filter((p) => p.id !== myId && p.alive).forEach((p) => {
@@ -106,11 +112,63 @@ function toast(t, c = '#fff') { const e = $('#toast'); e.textContent = t; e.styl
 let actx; function beep(ms, type = 'square', vol = 0.15) { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(type === 'square' ? 900 : 160, actx.currentTime); o.frequency.exponentialRampToValueAtTime(80, actx.currentTime + ms / 1000); g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + ms / 1000); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + ms / 1000); } catch (e) {} }
 
 // ---------- camera + AI ----------
+const loadScript = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let loadingAI = false;
+function aiStatus(k) { $('#ai').textContent = tr(k); if (practice) $('#pinfo').textContent = tr('phint') + ' ' + tr(k); }
 async function loadAI() {
-  if (detector || !window.cocoSsd) { if (!window.cocoSsd) $('#ai').textContent = tr('ainot'); return; }
-  $('#ai').textContent = tr('loadai');
-  try { detector = await cocoSsd.load({ base: 'lite_mobilenet_v2' }); $('#ai').textContent = tr('aiok'); }
-  catch (e) { $('#ai').textContent = tr('ainot'); }
+  if (detector || loadingAI) return;
+  loadingAI = true; aiStatus('loadai');
+  try { detector = await makePose(); aiStatus('aiok'); }
+  catch (e) { try { detector = await makeCoco(); aiStatus('aiok'); } catch (e2) { aiStatus('ainot'); } }
+  loadingAI = false;
+}
+// Main detector: body-skeleton tracking (MediaPipe Pose). Only real human bodies produce a skeleton,
+// so dark objects, chairs, TVs etc. do not count.
+async function makePose() {
+  const m = await import(MP + '/vision_bundle.mjs');
+  const files = await m.FilesetResolver.forVisionTasks(MP + '/wasm');
+  const mk = (delegate) => m.PoseLandmarker.createFromOptions(files, {
+    baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate },
+    runningMode: 'VIDEO', numPoses: 6, minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.5,
+  });
+  let pl; try { pl = await mk('GPU'); } catch (e) { pl = await mk('CPU'); }
+  return { kind: 'pose', async detect() {
+    const W = vid.videoWidth, H = vid.videoHeight, r = pl.detectForVideo(vid, performance.now());
+    return r.landmarks.map((lm) => personFromPose(lm, W, H)).filter(Boolean);
+  } };
+}
+function personFromPose(lm, W, H) {
+  const ok = (i) => lm[i].visibility > 0.5;
+  if (!(ok(0) || (ok(11) && ok(12)))) return null;            // need a head or both shoulders
+  const pts = lm.filter((l) => l.visibility > 0.4);
+  if (pts.length < 7) return null;                               // need a body, not a blob
+  const xs = pts.map((l) => l.x * W), ys = pts.map((l) => l.y * H);
+  const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+  if (h < H * 0.1) return null;                                  // too tiny / far away
+  let torso = { x: x + w * 0.3, y: y + h * 0.25, w: w * 0.4, h: h * 0.3 };
+  if (ok(11) && ok(12)) {
+    const sx = [lm[11].x * W, lm[12].x * W], sy = (lm[11].y + lm[12].y) / 2 * H, sw = Math.abs(sx[0] - sx[1]);
+    const hy = lm[23].visibility > 0.4 && lm[24].visibility > 0.4 ? (lm[23].y + lm[24].y) / 2 * H : sy + sw * 1.2;
+    torso = { x: Math.min(...sx) + sw * 0.15, y: sy + (hy - sy) * 0.15, w: sw * 0.7, h: (hy - sy) * 0.6 };
+  }
+  return { x, y, w, h, torso };
+}
+// Fallback detector (if the pose model cannot load): COCO-SSD, with stricter filters.
+async function makeCoco() {
+  await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+  await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+  const model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+  let prev = [];
+  const iou = (a, b) => { const x = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), y = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)); return x * y / (a.w * a.h + b.w * b.h - x * y); };
+  return { kind: 'coco', async detect() {
+    const H = vid.videoHeight;
+    const now = (await model.detect(vid, 6, 0.6)).filter((d) => d.class === 'person').map((d) => ({ x: d.bbox[0], y: d.bbox[1], w: d.bbox[2], h: d.bbox[3] }))
+      .filter((p) => p.h >= H * 0.2 && p.h >= p.w * 0.9);           // big enough and person-shaped (tall)
+    now.forEach((p) => { const m = prev.find((q) => iou(p, q) > 0.3); p.streak = m ? m.streak + 1 : 1; });
+    prev = now;
+    return now.filter((p) => p.streak >= 3);                         // must be seen 3 frames in a row
+  } };
 }
 async function startCam() {
   if (stream) return;
@@ -131,8 +189,7 @@ async function loop() {
   while (running && id === loopId) {
     if (detector && vid.videoWidth) {
       try {
-        const r = await detector.detect(vid, 6, 0.5);
-        people = r.filter((d) => d.class === 'person').map((d) => ({ x: d.bbox[0], y: d.bbox[1], w: d.bbox[2], h: d.bbox[3] }));
+        people = await detector.detect();
       } catch (e) { people = []; }
       draw();
     }
@@ -156,7 +213,8 @@ function draw() {
 // Shirt color of a detected person (torso area) -> one of the 8 palette names.
 const cvs = document.createElement('canvas'); cvs.width = cvs.height = 16; const cx2 = cvs.getContext('2d', { willReadFrequently: true });
 function shirtColor(p) {
-  cx2.drawImage(vid, p.x + p.w * 0.3, p.y + p.h * 0.2, p.w * 0.4, p.h * 0.3, 0, 0, 16, 16);
+  const t = p.torso || { x: p.x + p.w * 0.3, y: p.y + p.h * 0.2, w: p.w * 0.4, h: p.h * 0.3 };
+  cx2.drawImage(vid, t.x, t.y, Math.max(2, t.w), Math.max(2, t.h), 0, 0, 16, 16);
   const d = cx2.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0;
   for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
   const n = d.length / 4; r /= n * 255; g /= n * 255; b /= n * 255;
@@ -168,7 +226,7 @@ function shirtColor(p) {
   return h < 15 || h >= 340 ? 'red' : h < 40 ? 'orange' : h < 70 ? 'yellow' : h < 170 ? 'green' : h < 260 ? 'blue' : 'purple';
 }
 function kick() {
-  for (const [el, cls] of [[$('#gun'), 'shot'], [$('#reticle'), 'kick'], [$('#fire'), 'pulse']]) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  for (const [el, cls] of [[$('#reticle'), 'kick'], [$('#fire'), 'pulse']]) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 }
 function shoot() {
   if (practice) {
@@ -193,4 +251,8 @@ function startPractice() {
 }
 $('#practice').onclick = startPractice; $('#test').onclick = startPractice;
 $('#exit').onclick = () => { stopCam(); practice = false; $('#game').classList.remove('practice'); show(S ? 'lobby' : 'home'); };
+function goFull() { try { const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (f && !document.fullscreenElement && !document.webkitFullscreenElement) { const r = f.call(el); r && r.catch && r.catch(() => {}); } } catch (e) {} }
+['create', 'join', 'start', 'practice', 'test'].forEach((id) => $('#' + id).addEventListener('click', goFull));
+if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('#fs').style.display = 'none';
+$('#fs').onclick = () => { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else goFull(); };
 applyLang();
