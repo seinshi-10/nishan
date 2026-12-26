@@ -99,7 +99,7 @@ io.on('connection', (socket) => {
     const others = [...room.players.values()].filter((p) => p.id !== s.id && p.alive);
     let t = null;
     if (targetId) t = others.find((p) => p.id === targetId);
-    else if (color) t = others.find((p) => p.color === color) || (others.length === 1 ? others[0] : null);
+    else if (color) t = others.find((p) => p.color === color);   // shirt color must match a real player
     if (!t) return socket.emit('shot_result', { hit: false });
     if (now < t.shieldUntil) return socket.emit('shot_result', { hit: false, shield: true });
     t.hp = Math.max(0, t.hp - CFG.dmg);
